@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>爆速！3工程夕飯ガチャ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @keyframes popIn {
+      0% { transform: scale(0.9); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop { animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+  </style>
+</head>
+<body class="bg-orange-50 text-gray-800 font-sans min-h-screen p-4 md:p-8">
+
+  <div class="max-w-md mx-auto bg-white rounded-2xl shadow-xl overflow-hidden">
+    <div class="bg-orange-500 text-white text-center py-6 px-4">
+      <h1 class="text-2xl font-bold">🍳 爆速！夕飯ガチャ</h1>
+      <p class="text-orange-100 text-sm mt-1">15分以内・3工程で作れるレシピだけ！</p>
+    </div>
+
+    <div class="p-6">
+      <div class="mb-6">
+        <label for="ingredient" class="block text-sm font-medium text-gray-700 mb-1">冷蔵庫の余り物は？（任意）</label>
+        <input type="text" id="ingredient" placeholder="例: 卵、豚肉、豆腐..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition">
+      </div>
+
+      <button id="gacha-btn" class="w-full bg-gradient-to-r from-orange-400 to-red-500 hover:from-orange-500 hover:to-red-600 text-white font-bold py-4 rounded-xl shadow-md transform transition hover:scale-105 active:scale-95 text-lg">
+        🎲 今日の夕飯を決める！
+      </button>
+
+      <div id="result-area" class="mt-8 hidden">
+        <div class="bg-yellow-50 border-2 border-yellow-200 rounded-xl p-5 text-center animate-pop">
+          <p class="text-sm text-yellow-700 font-bold mb-1">🎉 今日の献立はこれ！</p>
+          <h2 id="recipe-name" class="text-2xl font-bold text-gray-900 mb-3"></h2>
+          <div class="text-left bg-white rounded-lg p-3 shadow-sm mb-3">
+            <p class="text-sm font-bold text-gray-500">🛒 主な材料:</p>
+            <p id="recipe-ingredients" class="text-gray-700 mb-2"></p>
+            <p class="text-sm font-bold text-gray-500">💡 爆速のコツ:</p>
+            <p id="recipe-tips" class="text-gray-700 text-sm"></p>
+          </div>
+          <a id="search-btn" href="#" target="_blank" class="inline-block bg-gray-800 hover:bg-gray-700 text-white text-sm font-bold py-2 px-4 rounded-lg transition">
+            🔍 作り方を検索する
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-gray-50 border-t border-gray-100 p-6">
+      <h3 class="text-sm font-bold text-gray-500 mb-3 flex justify-between items-center">
+        <span>🕒 最近の当たり履歴</span>
+        <button id="clear-history-btn" class="text-xs text-red-400 hover:text-red-600">履歴クリア</button>
+      </h3>
+      <ul id="history-list" class="space-y-2 text-sm text-gray-600">
+        </ul>
+    </div>
+  </div>
+
+  <script>
+    // 爆速レシピデータ（AIの知識から厳選）
+    const recipes = [
+      { name: "豚バラともやしのレンジ蒸し", ingredients: "豚バラ肉、もやし、ポン酢", tips: "耐熱皿にもやしと豚肉を重ねて、ふんわりラップでレンチン5分！ポン酢でさっぱり。" },
+      { name: "ツナと塩昆布の無限ピーマン", ingredients: "ピーマン、ツナ缶、塩昆布、ごま油", tips: "細切りピーマンをレンチン2分。ツナ・塩昆布・ごま油で和えるだけ。包丁すら不要（ハサミでOK）。" },
+      { name: "ふわとろニラ玉", ingredients: "卵、ニラ、鶏ガラスープの素", tips: "フライパン一つ！強火で卵を半熟にして取り出し、ニラを炒めて卵を戻すだけ。" },
+      { name: "鶏むね肉のケチャップマヨ炒め", ingredients: "鶏むね肉、ケチャップ、マヨネーズ", tips: "マヨネーズで炒めることで胸肉がしっとり！味付けはケチャップとマヨを1:1で。" },
+      { name: "レンチン麻婆豆腐", ingredients: "豆腐、豚ひき肉、焼肉のたれ、豆板醤", tips: "耐熱ボウルに材料を全部入れて崩しながら混ぜ、レンチン5分。とろみは水溶き片栗粉で。" },
+      { name: "豚キムチ炒め", ingredients: "豚肉、キムチ、ごま油", tips: "味付けはキムチにおまかせ。ごま油で炒めるだけで完成の最強時短メシ。" },
+      { name: "サバ缶のトマト煮", ingredients: "サバの水煮缶、トマト缶、コンソメ", tips: "鍋（または深めのフライパン）に缶詰をドバッと入れて5分煮込むだけ。" },
+      { name: "納豆チャーハン", ingredients: "ご飯、納豆、卵、ネギ", tips: "ご飯に卵を先に混ぜておくとパラパラに。納豆は火を止める直前に入れるのがコツ！" },
+      { name: "厚揚げのチーズ焼き", ingredients: "厚揚げ、スライスチーズ、醤油", tips: "厚揚げにチーズを乗せてトースターで5分。仕上げに醤油をタラリで完成。" },
+      { name: "塩こんぶキャベツ豚丼", ingredients: "豚肉、キャベツ、塩昆布", tips: "豚肉とちぎったキャベツを炒め、塩昆布で味付けしてご飯に乗せるだけ！" }
+    ];
+
+    // DOM要素の取得
+    const gachaBtn = document.getElementById('gacha-btn');
+    const ingredientInput = document.getElementById('ingredient');
+    const resultArea = document.getElementById('result-area');
+    const recipeNameEl = document.getElementById('recipe-name');
+    const recipeIngredientsEl = document.getElementById('recipe-ingredients');
+    const recipeTipsEl = document.getElementById('recipe-tips');
+    const searchBtn = document.getElementById('search-btn');
+    const historyList = document.getElementById('history-list');
+    const clearHistoryBtn = document.getElementById('clear-history-btn');
+
+    // 履歴の読み込みと表示
+    let history = JSON.parse(localStorage.getItem('recipeHistory')) || [];
+    const updateHistoryUI = () => {
+      historyList.innerHTML = '';
+      if (history.length === 0) {
+        historyList.innerHTML = '<li class="text-gray-400 italic">まだ履歴がありません</li>';
+        return;
+      }
+      history.slice(0, 5).forEach(item => {
+        const li = document.createElement('li');
+        li.className = "bg-white p-2 rounded border border-gray-100 shadow-sm";
+        li.textContent = item;
+        historyList.appendChild(li);
+      });
+    };
+    updateHistoryUI();
+
+    // ガチャ実行処理
+    gachaBtn.addEventListener('click', () => {
+      // 1. キーワードでの絞り込み（冷蔵庫モード）
+      const keyword = ingredientInput.value.trim();
+      let candidates = recipes;
+      
+      if (keyword) {
+        candidates = recipes.filter(r => r.ingredients.includes(keyword) || r.name.includes(keyword));
+        if (candidates.length === 0) {
+          alert(`「${keyword}」を使ったレシピが見つかりませんでした。全レシピから抽選します！`);
+          candidates = recipes; // 見つからなければ全体から
+        }
+      }
+
+      // 2. ランダムに1つ選ぶ
+      const randomIndex = Math.floor(Math.random() * candidates.length);
+      const selectedRecipe = candidates[randomIndex];
+
+      // 3. 画面に表示する（アニメーションのために一度非表示にしてから表示）
+      resultArea.classList.remove('hidden');
+      resultArea.style.display = 'none'; // リフロー強制
+      resultArea.offsetHeight; 
+      resultArea.style.display = 'block';
+
+      recipeNameEl.textContent = selectedRecipe.name;
+      recipeIngredientsEl.textContent = selectedRecipe.ingredients;
+      recipeTipsEl.textContent = selectedRecipe.tips;
+      
+      // 検索ボタンのリンクを設定
+      searchBtn.href = `https://www.google.com/search?q=${encodeURIComponent(selectedRecipe.name + " レシピ 簡単")}`;
+
+      // 4. 履歴に保存（先頭に追加し、最大5件まで）
+      history.unshift(selectedRecipe.name);
+      if (history.length > 5) history.pop();
+      localStorage.setItem('recipeHistory', JSON.stringify(history));
+      updateHistoryUI();
+    });
+
+    // 履歴クリア処理
+    clearHistoryBtn.addEventListener('click', () => {
+      if(confirm('履歴を削除しますか？')){
+        history = [];
+        localStorage.removeItem('recipeHistory');
+        updateHistoryUI();
+      }
+    });
+  </script>
+</body>
+</html>
